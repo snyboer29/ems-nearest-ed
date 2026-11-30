@@ -1,8 +1,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const HISTORY_KEY='ems-nearest-ed-history-v2', CACHE_KEY='ems-nearest-ed-directory-v2';
+const HISTORY_KEY='ems-nearest-ed-history-v2', CACHE_KEY='ems-nearest-ed-directory-v3';
 const MO_QUERY='https://gis.mo.gov/arcgis/rest/services/DHSS/medicalFacility/MapServer/0/query?where=ED%3D1&outFields=Facility,Address,City,State,ZIP,County,Phone,Latitude,Longitude,ED,ED_Bays,Trauma,STEMI,Stroke,Hosp_Type,Crit_Acc&returnGeometry=false&f=json&outSR=4326&resultRecordCount=2000';
-const IL_API='https://data.illinois.gov/resource/53nt-jwqq.json?$limit=1000';
+const IL_API = 'https://services2.arcgis.com/I9cUOJUZvdGAJncI/ArcGIS/rest/services/Illinois_Hospitals/FeatureServer/0/query?where=1%3D1&outFields=NAME,ADDRESS,CITY,TYPE,LATITUDE,LONGITUDE&returnGeometry=false&outSR=4326&f=json&resultRecordCount=2000';
 const ROUTER='https://router.project-osrm.org/table/v1/driving/';
 let lastResults=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,7 +11,35 @@ function km(a,b,c,d){const r=6371,p=x=>x*Math.PI/180,x=p(c-a),y=p(d-b);return 2*
 async function fetchJSON(url,ms=18000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,headers:{'Accept':'application/json'}});if(!r.ok)throw Error('Source returned HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
 function moLabel(v,kind){if(v===null||v===undefined||v===''||Number(v)===0||Number(v)===2)return 'Not designated / not reported';const n=Number(v);return kind==='trauma'?({1:'Level I',2:'Level II',3:'Level III',4:'Level IV'}[n]||'See state record'):({1:'Level I',2:'Level II',3:'Level III',4:'Level IV'}[n]||'See state record')}
 function normMO(j){return (j.features||[]).map(f=>{const a=f.attributes||{};const lat=Number(a.Latitude),lon=Number(a.Longitude);if(!a.Facility||!Number.isFinite(lat)||!Number.isFinite(lon))return null;return {id:'mo-'+a.Fac_ID,name:a.Facility,address:[a.Address,a.City,'MO',a.ZIP].filter(Boolean).join(', '),city:a.City,state:'MO',lat,lon,phone:a.Phone||'',ed:'Confirmed by Missouri DHSS hospital GIS (ED=Yes)',trauma:moLabel(a.Trauma,'trauma'),stroke:moLabel(a.Stroke),stemi:moLabel(a.STEMI),source:'Missouri DHSS hospital GIS',sourceUrl:'https://gis.mo.gov/arcgis/rest/services/DHSS/medicalFacility/MapServer/0'}}).filter(Boolean)}
-function normIL(rows){return (Array.isArray(rows)?rows:[]).map((a,i)=>{const name=a.facility_name||a.facility||a.hospital_name||a.name;const lat=Number(a.latitude||a.lat),lon=Number(a.longitude||a.lon);if(!name||!Number.isFinite(lat)||!Number.isFinite(lon))return null;return {id:'il-'+i,name,address:[a.address,a.city,'IL',a.zip].filter(Boolean).join(', '),city:a.city,state:'IL',lat,lon,phone:a.phone||'',ed:'Illinois-licensed hospital; 24/7 ED status not established by this directory',trauma:'Not verified in this dataset',stroke:'Not verified in this dataset',stemi:'Not verified in this dataset',source:'Illinois IDPH Hospital Directory (candidate only)',sourceUrl:'https://data.illinois.gov/resource/53nt-jwqq.json'}}).filter(Boolean)}
+function normIL(j) {
+  return (Array.isArray(j.features) ? j.features : []).map((f, i) => {
+    const a = f.attributes || {};
+    const name = a.NAME;
+    const lat = Number(a.LATITUDE);
+    const lon = Number(a.LONGITUDE);
+
+    if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+      return null;
+    }
+
+    return {
+      id: 'il-' + (a.ObjectId ?? i),
+      name,
+      address: [a.ADDRESS, a.CITY, 'IL'].filter(Boolean).join(', '),
+      city: a.CITY || '',
+      state: 'IL',
+      lat,
+      lon,
+      phone: '',
+      ed: 'Illinois hospital candidate; current ED operation not verified',
+      trauma: 'Not verified',
+      stroke: 'Not verified',
+      stemi: 'Not verified',
+      source: 'Illinois hospital GIS layer (candidate only)',
+      sourceUrl: 'https://services2.arcgis.com/I9cUOJUZvdGAJncI/ArcGIS/rest/services/Illinois_Hospitals/FeatureServer/0'
+    };
+  }).filter(Boolean);
+}
 async function directory(){const cached=localStorage.getItem(CACHE_KEY);if(cached){try{const x=JSON.parse(cached);if(Date.now()-x.at<7*864e5&&x.items.length)return {items:x.items,updated:new Date(x.at),cached:true}}catch{}}
  const jobs=await Promise.allSettled([fetchJSON(MO_QUERY,20000),fetchJSON(IL_API,20000)]);let items=[];if(jobs[0].status==='fulfilled')items.push(...normMO(jobs[0].value));if(jobs[1].status==='fulfilled')items.push(...normIL(jobs[1].value));if(items.length){localStorage.setItem(CACHE_KEY,JSON.stringify({at:Date.now(),items}));return {items,updated:new Date(),cached:false,mo:jobs[0].status==='fulfilled',il:jobs[1].status==='fulfilled'}}
  if(cached){const x=JSON.parse(cached);return {items:x.items,updated:new Date(x.at),cached:true,stale:true}}throw Error('Could not load either state hospital directory. Check connectivity and retry.');}
