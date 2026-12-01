@@ -15,7 +15,7 @@ function normMO(j){return (j.features||[]).map(f=>{const a=f.attributes||{};cons
 const IL_DESIGNATION_SOURCES = {
   system: 'https://www.sih.net/about-us',
   stroke: 'https://www.sih.net/services/neuroscience/stroke-care',
-  trauma: 'https://www.sih.net/giving-back/sih-foundation/how-your-gift-helps/sih-facilities'
+  trauma: 'https://www.sih.net/services/trauma-surgery'
 };
 function ilDesignation(name, city) {
   const n = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -23,7 +23,7 @@ function ilDesignation(name, city) {
   if (c === 'carbondale' && (n.includes('memorialhospitalofcarbondale') || n.includes('sihmemorial'))) return { trauma: 'Level II', stroke: 'Primary Stroke Center', pediatric: 'Not verified', designationSource: IL_DESIGNATION_SOURCES.trauma + ' · ' + IL_DESIGNATION_SOURCES.stroke };
   if (c === 'herrin' && (n.includes('herrinhospital') || n.includes('sihherrin'))) return { trauma: 'Not verified', stroke: 'Primary Stroke Center', pediatric: 'Not verified', designationSource: IL_DESIGNATION_SOURCES.stroke };
   if (c === 'murphysboro' && (n.includes('stjosephmemorial') || n.includes('sihstjoseph'))) return { trauma: 'Not verified', stroke: 'Acute Stroke Ready Hospital', pediatric: 'Not verified', designationSource: IL_DESIGNATION_SOURCES.system };
-  if (c === 'harrisburg' && (n.includes('harrisburgmedical') || n.includes('sihharrisburg'))) return { trauma: 'Not verified', stroke: 'Acute Stroke Ready Hospital', pediatric: 'Not verified', designationSource: IL_DESIGNATION_SOURCES.system };
+  if (c === 'harrisburg' && (n.includes('harrisburgmedical') || n.includes('sihharrisburg'))) return { trauma: 'Not verified', stroke: 'Not designated; certification in process', pediatric: 'Not verified', designationSource: 'https://www.sih.net/services/neuroscience/stroke-care/stroke-network' };
   return { trauma: 'Not verified', stroke: 'Not verified', pediatric: 'Not verified', designationSource: '' };
 }
 function normIL(j) {
