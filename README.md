@@ -19,7 +19,7 @@ Static GitHub Pages web app. No OpenAI API, no Overpass, no paid service require
 - Road routing: public OSRM demo server. It is optional and can be rate-limited/unavailable. If it fails, the app shows straight-line ranking, not driving time.
 
 ## Important operational warning
-This is a prototype / situational-awareness aid, NOT an EMS dispatch or destination-control system. The directory is not yet reconciled facility-by-facility across both states. It does not know current diversion, staffing, acceptance, specialty coverage, or real-time capability. Confirm with medical control and current protocols. Do not delay care to use it.
+This is a prototype / situational-awareness aid, NOT an EMS dispatch or destination-control system. The Illinois designation overlay is partial and Southern Illinois-focused; it is not a complete statewide IDPH feed. The directory is not yet reconciled facility-by-facility across both states. It does not know current diversion, staffing, acceptance, specialty coverage, or real-time capability. Confirm with medical control and current protocols. Do not delay care to use it.
 
 ## Publish on GitHub Pages
 Upload the contents of this folder to the repository root. In Settings → Pages, choose Deploy from a branch, `main`, `/ (root)`.
